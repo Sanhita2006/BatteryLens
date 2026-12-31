@@ -1,5 +1,8 @@
- <div align="center">
 
+ <div align="center">
+ ⚡ <span style="color:#00D9FF">Battery</span><span style="color:#A855F7">Lens</span>
+
+**AI-POWERED EV BATTERY INTELLIGENCE**
 <img src="./assets/batterylens-banner.svg.png" width="100%" alt="BatteryLens Banner" />
 
 <br/>
