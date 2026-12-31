@@ -7,7 +7,7 @@
 
 <br/>
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:080B16,45:111A2E,100:24113B&height=190&section=header&text=BatteryLens&fontSize=65&fontColor=FFFFFF&fontAlignY=42&desc=AI-Powered%20EV%20Battery%20Health%20%26%20Buyer%20Intelligence&descSize=16&descAlignY=68&animation=fadeIn" width="100%" />
+
 
 <br/>
 
