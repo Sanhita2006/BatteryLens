@@ -1,5 +1,8 @@
- 
-<div align="center">
+ <div align="center">
+
+<img src="./assets/batterylens-banner.svg.png" width="100%" alt="BatteryLens Banner" />
+
+<br/>
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:080B16,45:111A2E,100:24113B&height=190&section=header&text=BatteryLens&fontSize=65&fontColor=FFFFFF&fontAlignY=42&desc=AI-Powered%20EV%20Battery%20Health%20%26%20Buyer%20Intelligence&descSize=16&descAlignY=68&animation=fadeIn" width="100%" />
 
@@ -71,6 +74,23 @@ Instead of relying only on the range displayed on an EV dashboard, BatteryLens h
 ### The Solution
 
 BatteryLens combines a browser-based battery prediction engine, uncertainty estimation, explainable AI, listing extraction, and buyer-focused reporting into one platform.
+
+<div align="center">
+<table>
+<tr>
+<td width="50%" align="center">
+
+<img src="./assets/ev-battery-overview.webp.png" width="100%" alt="EV Battery Overview" />
+
+</td>
+<td width="50%" align="center">
+
+<img src="./assets/ev-battery-platform.webp.png" width="100%" alt="EV Battery Platform" />
+
+</td>
+</tr>
+</table>
+</div>
 
 ---
 
