@@ -1,0 +1,13 @@
+# Derived from imports found in the uploaded Python sources.
+numpy
+pandas
+scikit-learn
+xgboost
+joblib
+python-dotenv
+pydantic
+google-genai
+
+shap
+matplotlib
+scipy
