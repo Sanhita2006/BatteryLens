@@ -1,480 +1,1275 @@
-# BatteryLens
+# 🔋 BatteryLens
+### AI-Powered EV Battery Health Analysis & Buyer Intelligence Platform
 
-Used-EV battery intelligence. Enter (or import from a listing) a vehicle's age, odometer,
-charging habits and climate, and BatteryLens estimates **battery State of Health (SoH)** with
-calibrated uncertainty, converts it to a **realistic driving range**, compares it with the
-dashboard claim (the **Range Reality Gap**), explains the estimate with **Shapley attribution**,
-and produces an AI buyer summary, seller checklist and one-page PDF.
+<p align="center">
+  <img src="https://img.shields.io/badge/PROJECT-BATTERYLENS-00D68F?style=for-the-badge&logo=battery&logoColor=white" />
+  <img src="https://img.shields.io/badge/AI-GEMINI-4285F4?style=for-the-badge&logo=google&logoColor=white" />
+  <img src="https://img.shields.io/badge/ML-XGBOOST-EC6B23?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/DEPLOYED-RENDER-46E3B7?style=for-the-badge&logo=render&logoColor=black" />
+</p>
 
-> Important limitation: models are trained on public laboratory battery-aging data
-> (NASA PCoE 18650 cells) mapped to buyer-visible EV proxies. They are **not validated on real
-> electric vehicles**.
+<p align="center">
+  <b>Know Your Battery. Understand Its Health. Make Smarter EV Decisions.</b>
+</p>
 
-## Features
+<p align="center">
+  An intelligent EV battery analysis platform that estimates battery State of Health, predicts realistic driving range, explains model predictions, and helps used-EV buyers make more informed decisions.
+</p>
 
-- **Battery Estimator** - scenario presets, vehicle inputs, driving-condition controls, SoH with 80%/90%
-  conformal bands, realistic range, adjusted Wh/km, Range Reality Gap, shrinking-uncertainty chart,
-  Shapley feature contributions, AI buyer summary, seller checklist, PDF export.
-- **Model Validation** - Ridge baseline vs. XGBoost, train/test/LOBO-CV metrics, conformal
-  calibration (80% and 90%), per-battery held-out table. All numbers read from `src/data/modelBundle.json`.
-- **Formula & Assumptions** - lab-to-buyer feature mapping, range formula, assumptions, limitation.
-- **Listing import** - paste listing text and/or a dashboard photo; Gemini extracts fields, with an offline
-  regex fallback when Gemini is unavailable.
-- **Numeric hallucination guard** - Gemini buyer reports are rejected (and replaced by a deterministic
-  model-generated summary) if they contain numbers not present in the computed facts.
+<p align="center">
+  <a href="https://batterylens-r08b.onrender.com/">
+    <img src="https://img.shields.io/badge/🚀_LIVE_DEMO-OPEN_BATTERYLENS-00D68F?style=for-the-badge" />
+  </a>
+  <a href="https://github.com/Sanhita2006/BatteryLens">
+    <img src="https://img.shields.io/badge/💻_SOURCE_CODE-GITHUB-181717?style=for-the-badge&logo=github" />
+  </a>
+</p>
 
-The SoH model runs **in the browser** from the exported bundle (`src/lib/batteryEngine.ts`). The Node server provides the
-optional account backend (SQLite + report files), the assistant, and the Gemini routes, so no secret ever reaches the client.
+---
 
-## Tech stack
+## 📌 Table of Contents
 
-React 19 + TypeScript, Vite, Tailwind CSS 4, lucide-react, jsPDF - Express + `@google/genai` (Node) -
-Python (pandas, scikit-learn, XGBoost, joblib) for the training pipeline.
+- [Project Overview](#-project-overview)
+- [The Problem](#-the-problem)
+- [Our Solution](#-our-solution)
+- [Key Features](#-key-features)
+- [Battery Intelligence Engine](#-battery-intelligence-engine)
+- [System Architecture](#-system-architecture)
+- [Application Workflow](#-application-workflow)
+- [Machine Learning Pipeline](#-machine-learning-pipeline)
+- [Battery Health Estimation](#-battery-health-estimation)
+- [Explainable AI](#-explainable-ai--shap)
+- [AI-Powered Buyer Intelligence](#-ai-powered-buyer-intelligence)
+- [Vehicle Listing Import](#-vehicle-listing-import)
+- [Model Validation](#-model-validation)
+- [Security Architecture](#-security-architecture)
+- [Technology Stack](#-technology-stack)
+- [Project Structure](#-project-structure)
+- [Installation & Setup](#-installation--setup)
+- [Environment Variables](#-environment-variables)
+- [Testing](#-testing)
+- [Deployment](#-deployment)
+- [Scientific Limitations](#-scientific-limitations)
+- [Future Improvements](#-future-improvements)
+- [Author](#-author)
 
-## Quick start on Windows (PowerShell)
+---
 
-Prerequisites: **Node.js 22.13 or newer** (https://nodejs.org, check with `node --version`) and Python 3.10+ only if you want the Python tests/pipeline.
-Unzip `BatteryLens-Final.zip` (a `.npmrc` with `legacy-peer-deps=true` is included so plain `npm install` works), open the `BatteryLens` folder in VS Code, and open a terminal (PowerShell) there.
+## 🌐 Project Overview
+
+**BatteryLens** is an AI-powered EV battery health analysis and buyer intelligence platform designed to help users understand the condition and estimated performance of used electric vehicle batteries.
+
+When purchasing a used electric vehicle, one of the most important factors is the condition of its battery.
+
+A vehicle may appear perfectly functional while its battery capacity has gradually degraded over time. This can affect driving range, charging behavior, and long-term usability.
+
+BatteryLens addresses this problem by combining machine learning, uncertainty estimation, explainable AI, and Gemini-powered assistance into one interactive platform.
+
+Users can enter vehicle information or import details from an existing vehicle listing to obtain:
+
+- Estimated Battery State of Health (SoH).
+- Calibrated uncertainty intervals.
+- Estimated realistic driving range.
+- Range Reality Gap analysis.
+- SHAP-based feature explanations.
+- AI-generated buyer summaries.
+- Seller verification checklists.
+- Downloadable PDF reports.
+
+### 🎯 The Core Idea
+
+```text
+       USED EV INFORMATION
+                |
+                v
+       BATTERY DATA ANALYSIS
+                |
+                v
+       MACHINE LEARNING MODEL
+                |
+                v
+       BATTERY HEALTH ESTIMATION
+                |
+                v
+       REALISTIC RANGE PREDICTION
+                |
+                v
+       EXPLAINABLE AI ANALYSIS
+                |
+                v
+       BUYER INTELLIGENCE REPORT
+                |
+                v
+       SMARTER EV BUYING DECISION
+```
+
+**BatteryLens transforms battery-related information into understandable insights for used-EV buyers.**
+
+---
+
+## ❗ The Problem
+
+Buying a used electric vehicle involves uncertainty.
+
+Traditional vehicle listings and dashboard displays may provide information about the vehicle's current range, but they do not necessarily explain the underlying battery condition.
+
+Some common challenges include:
+
+- Difficulty understanding battery degradation.
+- Limited visibility into actual battery State of Health.
+- Uncertainty about realistic driving range.
+- Difficulty comparing advertised range with estimated range.
+- Lack of understandable explanations behind battery predictions.
+- Difficulty evaluating technical battery information before purchasing an EV.
+
+A buyer needs more than a single battery percentage. They need context, uncertainty, and understandable explanations.
+
+---
+
+## 💡 Our Solution
+
+BatteryLens brings together battery health estimation, machine learning, uncertainty quantification, and AI-assisted interpretation.
+
+<details>
+<summary><b>🔍 How BatteryLens Helps a Used-EV Buyer</b></summary>
+
+| Challenge | BatteryLens Approach |
+|---|---|
+| Unknown battery health | Estimates Battery State of Health. |
+| Uncertain predictions | Provides 80% and 90% conformal prediction bands. |
+| Advertised range may be misleading | Calculates a realistic estimated range. |
+| Difficult to interpret model results | Uses SHAP feature contributions. |
+| Complex technical output | Generates an AI buyer summary. |
+| Difficult seller verification | Provides a seller checklist. |
+| Need to preserve analysis | Exports a one-page PDF report. |
+
+</details>
+
+---
+
+## ✨ Key Features
+
+### 01. 🔋 Intelligent Battery Health Estimator
+
+Estimate the battery's State of Health using vehicle and usage-related inputs.
+
+- Vehicle age.
+- Odometer reading.
+- Charging habits.
+- Climate and driving conditions.
+- Scenario presets.
+- Adjustable input controls.
+
+The prediction engine provides an estimated SoH value with uncertainty information.
+
+### 02. 📊 Conformal Prediction & Uncertainty Bands
+
+BatteryLens provides two uncertainty levels:
+
+- 80% conformal prediction interval.
+- 90% conformal prediction interval.
+
+These intervals communicate prediction uncertainty rather than presenting the estimated battery health as an exact measurement.
+
+### 03. 🚗 Realistic Driving Range Estimation
+
+The platform converts estimated battery health and vehicle-related assumptions into an estimated driving range.
+
+It also considers adjusted energy consumption in Wh/km.
+
+### 04. ⚡ Range Reality Gap
+
+Compares the estimated realistic driving range with the range claimed or displayed by the vehicle.
+
+This helps buyers understand the difference between an advertised figure and the model's estimated range.
+
+### 05. 🧠 Explainable AI with SHAP
+
+Understand which input features contribute to the model's prediction.
+
+SHAP-based feature attribution helps make the prediction process more interpretable.
+
+### 06. 🤖 Gemini-Powered Buyer Intelligence
+
+The platform uses Google Gemini to generate contextual buyer summaries and assist users in understanding battery-related information.
+
+A deterministic fallback is available when Gemini is unavailable.
+
+### 07. 📄 PDF Report Export
+
+Generate a downloadable one-page PDF containing the battery analysis and relevant buyer information.
+
+### 08. 📝 Vehicle Listing Import
+
+Import vehicle information by:
+
+- Pasting vehicle listing text.
+- Uploading a dashboard photograph.
+
+Gemini extracts relevant information when configured, with an offline regex-based fallback.
+
+### 09. 📈 Model Validation Dashboard
+
+Explore model evaluation and validation information, including:
+
+- Ridge regression baseline.
+- XGBoost model.
+- Train/test evaluation.
+- Leave-One-Battery-Out Cross-Validation (LOBO-CV).
+- Conformal calibration.
+- Per-battery held-out results.
+
+### 10. 🔐 Personalized User Accounts
+
+Optional account functionality provides:
+
+- User registration and login.
+- Vehicle garage.
+- Saved battery analyses.
+- Battery history.
+- Saved vehicle listings.
+- PDF reports.
+- Assistant conversation history.
+- Account security controls.
+
+Guest users can access the main estimator and educational features without creating an account.
+
+---
+
+## 🏗️ System Architecture
+
+BatteryLens follows a multi-layer architecture combining a React frontend, browser-based prediction engine, Express backend, SQLite storage, Gemini AI services, and an offline Python machine learning pipeline.
+
+### High-Level System Architecture
+
+```mermaid
+flowchart TB
+    U(["👤 USER"])
+
+    U --> FE["🖥️ React 19 + TypeScript Frontend"]
+
+    FE --> EST["🔋 Battery Estimator"]
+    FE --> VAL["📊 Model Validation"]
+    FE --> MET["📚 Formula & Methodology"]
+    FE --> IMP["📄 Listing Import"]
+    FE --> REP["📑 PDF Report Export"]
+
+    EST --> ML["🧠 Browser-Based ML Engine"]
+    ML --> SOH["Battery SoH"]
+    ML --> RANGE["Realistic Range"]
+    ML --> SHAP["SHAP Explanations"]
+    ML --> UNC["Uncertainty Bands"]
+
+    FE --> API["⚙️ Express Backend / API"]
+
+    API --> DB[("🗄️ SQLite Database")]
+    API --> FILES["📁 PDF Report Storage"]
+    API --> GEM["🤖 Gemini AI Services"]
+
+    PY["🐍 Python ML Pipeline"] --> BUNDLE["📦 modelBundle.json"]
+    BUNDLE --> ML
+
+    classDef user fill:#164E63,stroke:#22D3EE,color:#FFFFFF,stroke-width:2px
+    classDef frontend fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF,stroke-width:2px
+    classDef engine fill:#312E81,stroke:#A78BFA,color:#FFFFFF,stroke-width:2px
+    classDef output fill:#14532D,stroke:#4ADE80,color:#FFFFFF
+    classDef backend fill:#713F12,stroke:#FACC15,color:#FFFFFF,stroke-width:2px
+    classDef database fill:#0F766E,stroke:#2DD4BF,color:#FFFFFF
+    classDef ai fill:#581C87,stroke:#C084FC,color:#FFFFFF
+    classDef python fill:#1D4ED8,stroke:#93C5FD,color:#FFFFFF
+
+    class U user
+    class FE,EST,VAL,MET,IMP,REP frontend
+    class ML engine
+    class SOH,RANGE,SHAP,UNC output
+    class API backend
+    class DB,FILES database
+    class GEM ai
+    class PY,BUNDLE python
+```
+
+### Architecture Explanation
+
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Presentation Layer | React, TypeScript | User interface, navigation, input controls, and visualizations. |
+| Prediction Layer | TypeScript | Runs battery health estimation in the browser. |
+| Model Layer | XGBoost, Conformal Prediction | Provides estimated SoH and uncertainty information. |
+| Explanation Layer | SHAP | Explains model feature contributions. |
+| Backend Layer | Node.js, Express | Handles accounts, API requests, AI services, and reports. |
+| Database Layer | SQLite | Stores user accounts and saved application data. |
+| AI Layer | Google Gemini | Supports listing extraction, buyer summaries, and assistant responses. |
+| Training Layer | Python | Handles model training, evaluation, and model bundle generation. |
+
+### Important Architectural Decision
+
+The battery prediction engine runs directly inside the browser using the exported model bundle.
+
+The Python pipeline is used for offline model training and does not need to run for every user prediction.
+
+This separates model development from the application's prediction experience.
+
+---
+
+## 🔄 Application Workflow
+
+The following diagram illustrates how a user moves through the BatteryLens analysis process.
+
+```mermaid
+flowchart TD
+    A(["🚀 Open BatteryLens"]) --> B["🏠 Welcome Experience"]
+    B --> C["Launch BatteryLens"]
+
+    C --> D["🔋 Open Battery Estimator"]
+
+    D --> E{"Choose Input Method"}
+
+    E -->|Manual Input| F["Enter Vehicle Information"]
+    E -->|Listing Import| G["Paste Listing / Upload Dashboard Photo"]
+
+    G --> H["🤖 Extract Vehicle Information"]
+    H --> F
+
+    F --> I["⚙️ Apply Driving Conditions"]
+    I --> J["🧠 Run Battery Prediction Engine"]
+
+    J --> K["🔋 Estimate Battery SoH"]
+    J --> L["📊 Calculate Uncertainty Bands"]
+    J --> M["🚗 Estimate Realistic Range"]
+
+    K --> N["📈 SHAP Feature Explanation"]
+    L --> N
+    M --> N
+
+    N --> O["🤖 Generate Buyer Summary"]
+    O --> P["📋 Seller Checklist"]
+    P --> Q["📄 Export PDF Report"]
+
+    Q --> R(["✅ Analysis Complete"])
+
+    classDef start fill:#064E3B,stroke:#34D399,color:#FFFFFF,stroke-width:2px
+    classDef frontend fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF
+    classDef decision fill:#713F12,stroke:#FACC15,color:#FFFFFF,stroke-width:2px
+    classDef engine fill:#312E81,stroke:#A78BFA,color:#FFFFFF
+    classDef output fill:#14532D,stroke:#4ADE80,color:#FFFFFF
+    classDef finish fill:#064E3B,stroke:#34D399,color:#FFFFFF,stroke-width:2px
+
+    class A,R start
+    class B,C,D,F,G,H,I frontend
+    class E decision
+    class J engine
+    class K,L,M,N,O,P,Q output
+```
+
+### Step-by-Step Explanation
+
+1. The user opens the BatteryLens platform.
+2. The user launches the battery estimator.
+3. Vehicle information is entered manually or imported from a listing.
+4. Driving conditions and other inputs are configured.
+5. The browser-based prediction engine estimates battery health.
+6. Conformal prediction produces uncertainty intervals.
+7. The platform calculates an estimated realistic driving range.
+8. SHAP explains the model's feature contributions.
+9. Gemini or the deterministic fallback produces a buyer summary.
+10. The user reviews the seller checklist and exports a PDF report.
+
+---
+
+## 🧠 Battery Intelligence Engine
+
+The battery intelligence engine is responsible for converting vehicle-related information into battery health and range estimates.
+
+### Prediction Architecture
+
+```mermaid
+flowchart TD
+    A["🚗 Vehicle Inputs"] --> B["Feature Preparation"]
+    B --> C["📦 Exported Model Bundle"]
+
+    C --> D["⚙️ XGBoost Prediction"]
+    D --> E["🔋 State of Health Estimate"]
+
+    E --> F["📊 Conformal Calibration"]
+    F --> G["80% Prediction Band"]
+    F --> H["90% Prediction Band"]
+
+    E --> I["🚗 Range Estimation"]
+    I --> J["Realistic Driving Range"]
+
+    E --> K["🧠 SHAP Attribution"]
+    K --> L["Feature Contributions"]
+
+    G --> M(["📈 Battery Intelligence Output"])
+    H --> M
+    J --> M
+    L --> M
+
+    classDef input fill:#164E63,stroke:#22D3EE,color:#FFFFFF
+    classDef model fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF
+    classDef prediction fill:#312E81,stroke:#A78BFA,color:#FFFFFF
+    classDef uncertainty fill:#713F12,stroke:#FACC15,color:#FFFFFF
+    classDef explain fill:#581C87,stroke:#C084FC,color:#FFFFFF
+    classDef output fill:#064E3B,stroke:#34D399,color:#FFFFFF,stroke-width:2px
+
+    class A,B input
+    class C,D model
+    class E,I prediction
+    class F,G,H uncertainty
+    class K,L explain
+    class J,M output
+```
+
+### What the Engine Produces
+
+| Output | Purpose |
+|---|---|
+| State of Health | Estimated remaining battery health relative to the model's reference capacity. |
+| 80% Interval | Calibrated uncertainty interval at the 80% level. |
+| 90% Interval | Calibrated uncertainty interval at the 90% level. |
+| Realistic Range | Estimated driving range under the selected assumptions. |
+| Adjusted Wh/km | Energy consumption used in range estimation. |
+| SHAP Contributions | Feature-level explanation of the prediction. |
+
+---
+
+## 📐 Battery Health Estimation
+
+### What is State of Health (SoH)?
+
+Battery State of Health represents the condition of a battery relative to its reference or original capacity.
+
+A simplified conceptual relationship is:
+
+\[
+SoH(\%) =
+\frac{\text{Estimated Available Capacity}}
+{\text{Reference Capacity}}
+\times 100
+\]
+
+BatteryLens estimates SoH using its trained model and the available vehicle-related inputs.
+
+### Why SoH Matters
+
+- Helps understand battery degradation.
+- Provides a useful indicator of estimated battery condition.
+- Helps contextualize expected vehicle performance.
+- Supports comparison between different used-EV scenarios.
+
+### Range Estimation
+
+The platform uses estimated battery condition, usable energy assumptions, and adjusted energy consumption to estimate driving range.
+
+A simplified conceptual relationship is:
+
+\[
+Range(km) =
+\frac{\text{Usable Energy (Wh)}}
+{\text{Energy Consumption (Wh/km)}}
+\]
+
+The actual implementation also applies the project's feature mapping and range assumptions.
+
+### Range Reality Gap
+
+BatteryLens compares the estimated realistic range with the range claimed by the vehicle.
+
+Conceptually:
+
+\[
+Range\ Gap =
+Claimed\ Range - Estimated\ Range
+\]
+
+This comparison is intended to help users investigate differences between displayed and estimated range.
+
+---
+
+## 📊 Uncertainty Quantification
+
+A machine learning prediction is not guaranteed to be exact.
+
+BatteryLens uses conformal prediction to provide uncertainty intervals alongside its SoH estimate.
+
+### 80% and 90% Prediction Bands
+
+<details>
+<summary><b>🔍 Understand the Prediction Intervals</b></summary>
+
+**80% Conformal Interval**
+
+Provides a calibrated prediction interval designed to achieve approximately 80% coverage under the relevant calibration and data assumptions.
+
+**90% Conformal Interval**
+
+Provides a wider prediction interval designed to achieve approximately 90% coverage under the relevant calibration and data assumptions.
+
+**Why are these important?**
+
+Instead of showing only one predicted battery health number, the platform communicates the uncertainty associated with that estimate.
+
+These intervals do not mean that an individual prediction has an 80% or 90% probability of being correct.
+
+</details>
+
+---
+
+## 🧠 Explainable AI & SHAP
+
+BatteryLens incorporates SHAP-based feature attribution to make model predictions easier to interpret.
+
+A prediction should not simply provide a number. Users should also have an idea of which input features influenced that result.
+
+### SHAP Workflow
+
+```mermaid
+flowchart TD
+    A["🔋 Battery Prediction"] --> B["🧠 SHAP Explanation Engine"]
+    B --> C["Feature Contribution Calculation"]
+
+    C --> D["Positive Contributions"]
+    C --> E["Negative Contributions"]
+
+    D --> F["📊 Feature Attribution"]
+    E --> F
+
+    F --> G["📈 Visual Explanation"]
+    G --> H(["👤 Understand Model Behaviour"])
+
+    classDef prediction fill:#164E63,stroke:#22D3EE,color:#FFFFFF
+    classDef engine fill:#312E81,stroke:#A78BFA,color:#FFFFFF
+    classDef contribution fill:#713F12,stroke:#FACC15,color:#FFFFFF
+    classDef output fill:#064E3B,stroke:#34D399,color:#FFFFFF
+
+    class A prediction
+    class B,C engine
+    class D,E,F contribution
+    class G,H output
+```
+
+### Benefits of Explainability
+
+- Understand which features influence a prediction.
+- Explore positive and negative feature contributions.
+- Improve transparency of model outputs.
+- Help users interpret the estimated battery condition.
+
+SHAP explanations describe model behavior; they do not independently prove that a prediction is correct.
+
+---
+
+## 🤖 AI-Powered Buyer Intelligence
+
+BatteryLens integrates Google Gemini through server-side API routes.
+
+The AI functionality helps convert technical battery analysis into understandable information.
+
+### Buyer Summary Generation
+
+The platform uses computed battery facts and model-related context to generate a buyer-oriented explanation.
+
+The system also includes a numeric hallucination guard.
+
+If a Gemini-generated buyer report contains numerical values that are not present in the computed facts, the report is rejected and replaced with a deterministic summary.
+
+### BATTERYLENS AI Assistant
+
+The optional assistant provides contextual help across relevant application pages.
+
+It can help users understand:
+
+- Battery State of Health.
+- Range estimation.
+- Prediction uncertainty.
+- Model validation.
+- Formula and methodology.
+- Current estimator results.
+
+### AI Architecture
+
+```mermaid
+flowchart TD
+    A(["👤 User"]) --> B["BatteryLens Frontend"]
+    B --> C["Server API Request"]
+
+    C --> D["Express Backend"]
+    D --> E["Grounded Context Builder"]
+
+    E --> F["🤖 Google Gemini"]
+
+    F --> G{"Valid Response?"}
+
+    G -->|Yes| H["Check Computed Facts"]
+    G -->|No| I["Deterministic Fallback"]
+
+    H --> J{"Numeric Values Verified?"}
+    J -->|Yes| K["Buyer Summary"]
+    J -->|No| I
+
+    I --> K
+    K --> L(["📊 Display AI Insights"])
+
+    classDef user fill:#164E63,stroke:#22D3EE,color:#FFFFFF
+    classDef frontend fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF
+    classDef backend fill:#713F12,stroke:#FACC15,color:#FFFFFF
+    classDef ai fill:#581C87,stroke:#C084FC,color:#FFFFFF
+    classDef decision fill:#7C2D12,stroke:#FB923C,color:#FFFFFF
+    classDef output fill:#064E3B,stroke:#34D399,color:#FFFFFF
+
+    class A user
+    class B,C frontend
+    class D,E backend
+    class F ai
+    class G,J decision
+    class H,I,K,L output
+```
+
+### AI Safety Considerations
+
+- Gemini API keys remain on the server.
+- The assistant receives controlled, whitelisted context.
+- Numerical buyer-report claims are checked against computed facts.
+- Deterministic fallbacks are available.
+- AI-generated explanations are not treated as certified battery inspections.
+
+---
+
+## 📄 Vehicle Listing Import
+
+BatteryLens supports importing vehicle information from existing listings.
+
+### Supported Input Methods
+
+**1. Text-Based Import**
+
+Users can paste information from a used-EV listing.
+
+**2. Dashboard Image Import**
+
+Users can upload a dashboard photograph containing relevant vehicle information.
+
+### Extraction Workflow
+
+```mermaid
+flowchart TD
+    A(["🚗 Vehicle Listing"]) --> B{"Choose Input"}
+
+    B --> C["📝 Paste Listing Text"]
+    B --> D["📷 Upload Dashboard Photo"]
+
+    C --> E["🤖 Gemini Extraction"]
+    D --> E
+
+    E --> F{"Gemini Available?"}
+
+    F -->|Yes| G["Extract Vehicle Fields"]
+    F -->|No| H["Offline Regex Fallback"]
+
+    G --> I["Review Extracted Information"]
+    H --> I
+
+    I --> J["Load Estimator Inputs"]
+    J --> K(["🔋 Battery Analysis"])
+
+    classDef start fill:#164E63,stroke:#22D3EE,color:#FFFFFF
+    classDef input fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF
+    classDef ai fill:#581C87,stroke:#C084FC,color:#FFFFFF
+    classDef decision fill:#713F12,stroke:#FACC15,color:#FFFFFF
+    classDef output fill:#064E3B,stroke:#34D399,color:#FFFFFF
+
+    class A,K start
+    class B,C,D input
+    class E,G ai
+    class F decision
+    class H,I,J output
+```
+
+Extracted values should be reviewed before running an analysis because listing information and dashboard photographs may be incomplete or ambiguous.
+
+---
+
+## 📈 Model Validation
+
+BatteryLens includes a dedicated Model Validation section to make model evaluation more transparent.
+
+### Models Compared
+
+| Model | Role |
+|---|---|
+| Ridge Regression | Baseline model. |
+| XGBoost | Main machine learning model. |
+
+### Validation Techniques
+
+- Train/Test evaluation.
+- Leave-One-Battery-Out Cross-Validation (LOBO-CV).
+- Conformal calibration.
+- Per-battery held-out evaluation.
+- Model performance metrics.
+
+### Model Validation Workflow
+
+```mermaid
+flowchart TD
+    A["🧪 Battery Aging Dataset"] --> B["Feature Engineering"]
+
+    B --> C["Ridge Baseline"]
+    B --> D["XGBoost Model"]
+
+    C --> E["Model Evaluation"]
+    D --> E
+
+    E --> F["Train/Test Metrics"]
+    E --> G["LOBO-CV"]
+    E --> H["Conformal Calibration"]
+
+    F --> I["📊 Validation Results"]
+    G --> I
+    H --> I
+
+    I --> J["📦 Export Model Bundle"]
+    J --> K(["🌐 Browser Prediction Engine"])
+
+    classDef dataset fill:#164E63,stroke:#22D3EE,color:#FFFFFF
+    classDef process fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF
+    classDef model fill:#312E81,stroke:#A78BFA,color:#FFFFFF
+    classDef validation fill:#713F12,stroke:#FACC15,color:#FFFFFF
+    classDef output fill:#064E3B,stroke:#34D399,color:#FFFFFF
+
+    class A dataset
+    class B process
+    class C,D model
+    class E,F,G,H,I validation
+    class J,K output
+```
+
+**Important:** The validation page reads its displayed metrics from `src/data/modelBundle.json`. The repository's current test report distinguishes software tests from real-dataset model validation.
+
+---
+
+## 🔐 Personalized Accounts & Data Management
+
+BatteryLens provides optional account functionality for users who want to save their analysis history.
+
+### Account Features
+
+| Feature | Description |
+|---|---|
+| 👤 User Profile | Manage account information. |
+| 🚗 My EV Garage | Save and manage vehicle details. |
+| 📊 Battery History | Access saved battery analyses. |
+| 📑 My Reports | Manage generated PDF reports. |
+| 📝 Saved Listings | Store EV listing information. |
+| 🤖 Assistant History | Access saved assistant conversations. |
+| 🔐 Two-Factor Authentication | Optional TOTP-based account protection. |
+| 📧 Email Verification | Verification support when configured. |
+| 🔑 Password Reset | Secure password recovery workflow. |
+
+Guests can use the main estimator, validation, methodology, and PDF export without signing in.
+
+---
+
+## 🛡️ Security Architecture
+
+Security is an important part of BatteryLens because the application supports user accounts and saved personal data.
+
+### Key Security Measures
+
+- Argon2id password hashing.
+- Randomized session tokens.
+- HttpOnly and SameSite session cookies.
+- Secure cookies in production.
+- CSRF protection for state-changing requests.
+- Per-user data isolation.
+- SQL parameterized queries.
+- Input validation.
+- Rate limiting.
+- Helmet security headers.
+- Content Security Policy (CSP).
+- Restricted CORS configuration.
+- Server-side API key management.
+- Protected PDF file storage.
+
+### Security Flow
+
+```mermaid
+flowchart TD
+    A(["👤 User Request"]) --> B["⚙️ Express Security Middleware"]
+
+    B --> C["🔍 Input Validation"]
+    C --> D["🛡️ CSRF & Origin Checks"]
+    D --> E["🚦 Rate Limiting"]
+    E --> F["🔐 Authentication Check"]
+
+    F --> G{"Authorized?"}
+
+    G -->|Yes| H["User-Scoped Data Access"]
+    G -->|No| I["⛔ Reject Request"]
+
+    H --> J["📊 Process Request"]
+    J --> K["📤 Secure Response"]
+
+    classDef start fill:#164E63,stroke:#22D3EE,color:#FFFFFF
+    classDef security fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF
+    classDef decision fill:#713F12,stroke:#FACC15,color:#FFFFFF
+    classDef success fill:#14532D,stroke:#4ADE80,color:#FFFFFF
+    classDef error fill:#7F1D1D,stroke:#F87171,color:#FFFFFF
+
+    class A start
+    class B,C,D,E,F security
+    class G decision
+    class H,J,K success
+    class I error
+```
+
+---
+
+## 🧰 Technology Stack
+
+BatteryLens combines frontend development, backend engineering, machine learning, AI integration, and data storage.
+
+### Frontend
+
+| Technology | Purpose |
+|---|---|
+| React 19 | Component-based user interface. |
+| TypeScript | Type-safe application development. |
+| Vite | Development server and build tool. |
+| Tailwind CSS 4 | Styling and responsive design. |
+| Lucide React | Interface icons. |
+| jsPDF | PDF report generation. |
+
+### Backend
+
+| Technology | Purpose |
+|---|---|
+| Node.js | JavaScript runtime. |
+| Express.js | Backend API and server routing. |
+| SQLite | Account and application data storage. |
+| Google Gemini API | AI-powered extraction and buyer assistance. |
+
+### Machine Learning & Data Science
+
+| Technology | Purpose |
+|---|---|
+| Python | Model development and training pipeline. |
+| pandas | Data processing. |
+| scikit-learn | Machine learning and evaluation. |
+| XGBoost | Battery health prediction model. |
+| joblib | Model and artifact management. |
+| SHAP | Explainable model predictions. |
+| Conformal Prediction | Prediction uncertainty calibration. |
+
+### Development & Deployment
+
+| Tool | Purpose |
+|---|---|
+| Visual Studio Code | Development environment. |
+| Git & GitHub | Version control and source hosting. |
+| Render | Application deployment. |
+| npm | Dependency and script management. |
+
+### Technology Badges
+
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,nodejs,express,python,sqlite,git,github" />
+</p>
+
+---
+
+## 📂 Project Structure
+
+```text
+BatteryLens/
+│
+├── 📁 public/
+│   └── Static public assets
+│
+├── 📁 scripts/
+│   └── Development and operational scripts
+│
+├── 📁 server/
+│   ├── accountApi.ts
+│   ├── assistant.ts
+│   ├── assistantKnowledge.ts
+│   ├── db.ts
+│   ├── storage.ts
+│   └── 📁 migrations/
+│       └── SQLite database migrations
+│
+├── 📁 src/
+│   │
+│   ├── 📁 components/
+│   │   ├── BatteryViz.tsx
+│   │   ├── Shell.tsx
+│   │   ├── Opening.tsx
+│   │   └── Reusable UI components
+│   │
+│   ├── 📁 pages/
+│   │   ├── WelcomePage.tsx
+│   │   ├── EstimatorPage.tsx
+│   │   ├── ValidationPage.tsx
+│   │   └── MethodologyPage.tsx
+│   │
+│   ├── 📁 hooks/
+│   │   └── useEstimator.ts
+│   │
+│   ├── 📁 lib/
+│   │   ├── batteryEngine.ts
+│   │   ├── genaiGuard.ts
+│   │   ├── pdfExport.ts
+│   │   ├── presets.ts
+│   │   └── fx.ts
+│   │
+│   ├── 📁 data/
+│   │   └── modelBundle.json
+│   │
+│   ├── 📄 main.tsx
+│   ├── 📄 App.tsx
+│   └── 📄 index.css
+│
+├── 📁 tests/
+│   ├── genaiGuard.test.ts
+│   └── Python test files
+│
+├── 📄 run_pipeline.py
+├── 📄 check_outputs.py
+├── 📄 server.ts
+├── 📄 index.html
+├── 📄 package.json
+├── 📄 requirements.txt
+├── 📄 vite.config.ts
+├── 📄 tsconfig.json
+├── 📄 .env.example
+├── 📄 AUDIT.md
+├── 📄 DEPLOYMENT.md
+├── 📄 SECURITY.md
+├── 📄 TEST_REPORT.md
+└── 📄 README.md
+```
+
+---
+
+## ⚙️ Installation & Setup
+
+Follow these steps to run BatteryLens locally.
+
+### Prerequisites
+
+Make sure you have:
+
+- Node.js 22.13 or newer.
+- npm.
+- Python 3.10 or newer (only required for Python pipeline and Python tests).
+- Visual Studio Code or another code editor.
+
+Verify the installations:
 
 ```powershell
-# 1. Install dependencies
+node --version
+npm --version
+python --version
+```
+
+### Step 1: Clone the Repository
+
+```powershell
+git clone https://github.com/Sanhita2006/BatteryLens.git
+```
+
+### Step 2: Open the Project Folder
+
+```powershell
+cd BatteryLens
+```
+
+```powershell
+code .
+```
+
+### Step 3: Install Dependencies
+
+```powershell
 npm install
-
-# 2. Configure environment variables (the app also runs with no keys)
-Copy-Item .env.example .env.local
-code .env.local        # optional: set GEMINI_API_KEY=... ; leave the rest for local testing
-
-# 3. Create / update the database (also runs automatically on server start)
-npm run db:migrate
-
-# 4. Check everything
-npm run typecheck
-npm test
-
-# 5. Build the frontend
-npm run build
-
-# 6. Start the application (production mode, serves dist/ and /api)
-npm start
-
-# 7. Open it in the browser
-Start-Process http://localhost:3000
 ```
 
-For day-to-day development use `npm run dev` instead of steps 5-6 (same address, http://localhost:3000, hot reload).
-Stop the server with `Ctrl+C`. Optional checks: `npm run check:config`, `npm run check:gemini`, `npm run check:smtp`, `npm run db:backup`, `npm run db:verify`.
+### Step 4: Configure Environment Variables
 
-**Local-testing notes.** `npm start` runs in production mode. Without `APP_URL` (https) and SMTP configured, production mode refuses to send password-reset email and prints
-configuration warnings at start; that is intended. To test sign-up, verification and password reset locally, use `npm run dev` (the verification/reset links are printed in the
-terminal in development only) or set `DEV_RETURN_RESET_LINK=true`. Email verification is only *enforced* once email delivery is configured, so local sign-up works immediately.
-If `npm start` shows `NODE_ENV` problems, make sure you used `npm start` (it uses `cross-env`) and not `node server.ts`.
-If PowerShell blocks `npm.ps1` ("running scripts is disabled"), run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use `npm.cmd` instead of `npm`.
-`bun install` also works (`bun.lock` is included).
-To run Python tests: `python -m pip install -r requirements.txt` then `npm run test:py`.
+Create a local environment file:
 
-Sessions work over http://localhost in production mode (tested in Chromium; the cookie is marked Secure, which Chrome, Edge and Firefox accept on localhost).
-
-**Windows was not available while this release was built; the commands above were run on Linux** (see TEST_REPORT.md).
-
-The app works without a Gemini key: listing extraction falls back to offline parsing and the buyer
-summary falls back to the deterministic model summary.
-
-## Gemini setup
-
-1. Create a key at <https://aistudio.google.com/apikey>.
-2. Put it in `.env.local` as `GEMINI_API_KEY=...` (never commit it; `.env*` is git-ignored).
-3. The Node server defaults to the model id `gemini-4-hydrogen` carried over from the original code. If that id
-   is not available to your key, set `GEMINI_SERVER_MODEL` to a model you can use. The Python layer uses
-   `GEMINI_MODEL` (default `gemini-2.5-flash`).
-
-## Environment variables
-
-| Variable | Used by | Purpose |
-|---|---|---|
-| `GEMINI_API_KEY` | server.ts, Python genai_layer | Gemini access (optional) |
-| `GEMINI_SERVER_MODEL` | server.ts | Override Node-side model id |
-| `GEMINI_MODEL` | Python | Override Python-side model id |
-| `PORT` | server.ts | Server port (default 3000) |
-| `DATABASE_PATH` | accounts | SQLite file (default `data/batterylens.db`, created automatically) |
-| `REPORTS_DIR` | accounts | Directory for saved PDF reports (default `data/reports`). Back it up with the database |
-| `CORS_ORIGINS` | server | Comma-separated cross-origin allowlist (default: same-origin only) |
-| `BATTERYLENS_ROOT` | Python | Run the Python pipeline in another directory (used by tests) |
-| `APP_URL` | accounts | Public site address, used in password-reset links |
-| `COOKIE_SECURE` | accounts | `true`/`false`. Defaults to true when `NODE_ENV=production` |
-| `TRUST_PROXY` | accounts | Hop count or `loopback` when behind a reverse proxy (so rate limits see real IPs) |
-| `SESSION_DAYS` | accounts | Sliding session lifetime in days (default 14) |
-| `SMTP_HOST` `SMTP_PORT` `SMTP_SECURE` `SMTP_USER` `SMTP_PASS` `SMTP_FROM` | accounts | Password-reset email. If `SMTP_HOST` is empty the link is printed to the server console |
-| `DEV_RETURN_RESET_LINK` | accounts | Dev/testing only: return the reset link in the API response. Ignored when `NODE_ENV=production` |
-
-## Accounts (optional login, garage, history, reports)
-
-Accounts are an **optional add-on**. Guests keep full access to the opening sequence, estimator, presets,
-validation, methodology, Gemini and PDF export. Signing in only adds: My Profile, My EV Garage, My Battery
-History, My Reports, Saved EV Listings, plus "Save analysis", "Save PDF", "Save listing" and a garage picker
-inside the estimator (these appear only when signed in). Prediction code and formulas are unchanged.
-
-Routes: `#/login`, `#/signup`, `#/forgot`, `#/reset/<token>`, `#/account/<profile|garage|history|reports|listings>`.
-
-### Database setup
-
-**What is connected:** SQLite through Node's built-in `node:sqlite` (Node 22.13 or newer; Node prints an ExperimentalWarning). Nothing to install:
-the first `npm run dev` creates `data/batterylens.db` and applies every file in `server/migrations/` in order (tracked in `schema_migrations`).
-`GET /api/health` reports `database.ok` truthfully; if the file cannot be opened the server refuses to start rather than pretend.
-
-**Why not PostgreSQL + Prisma:** the existing database is persistent, migrated, constrained and tested, so it was audited and improved instead of replaced
-(see `AUDIT.md`, section 4). It is single-server. If you need several app instances, port `server/db.ts` and the SQL in `server/accountApi.ts` and `server/assistant.ts` to Postgres.
-
-**Migrations**
-
-- Apply by hand: `npm run db:migrate` (also moves any legacy PDF BLOBs from older databases into file storage and prints how many).
-- Add one: create `server/migrations/005_<name>.sql`; it runs once, in order, inside a transaction, on next start. Never edit an applied migration.
-- Current set: `001_init`, `002_reports_file_storage` (PDFs leave the DB), `003_analysis_model_metadata` (SHAP, model metadata, narrative source), `004_assistant_chats`.
-
-**Where data lives**
-
-| Data | Location |
-|---|---|
-| Users, sessions, vehicles, analyses, listings, chats, report metadata | SQLite file (`DATABASE_PATH`) |
-| PDF report files | `REPORTS_DIR/u<userId>/<random>.pdf` (mode 0600). The DB row holds filename, size, SHA-256 and the storage key only |
-
-**Backup and restore.** Back up the database **and** the report files together (a database without its report files leaves reports that answer `410 Gone`).
-
-| Command | What it does |
-|---|---|
-| `npm run db:backup [dir]` | consistent database copy (safe while the server runs, uses `VACUUM INTO`) + copy of the report files into `backup/` |
-| `npm run db:verify` | SQLite integrity check, foreign keys, and size + SHA-256 of **every** report file against the database; lists orphan files |
-| `npm run db:restore -- <backup.db> <backup-reports-folder> [--force]` | checks the backup first, moves current data aside (never deletes), restores, re-verifies |
-
-*Windows (PowerShell), from the project folder:*
 ```powershell
-npm run db:backup                                               # manual backup into .\backup
-powershell -ExecutionPolicy Bypass -File scripts\windows\schedule-backup.ps1   # once: daily 03:00 Task Scheduler job (keeps 30 days)
-# restore (stop the server first; names come from the backup folder)
-npm run db:restore -- backup\batterylens-2026-12-28T03-00-00-000Z.db backup\reports-2026-12-28T03-00-00-000Z --force
-npm run db:verify
+Copy-Item .env.example .env.local
 ```
-*Linux hosting:* `./scripts/backup.sh` (cron: `0 3 * * * cd /srv/batterylens && ./scripts/backup.sh >> backup.log 2>&1`), then **copy `backup/` off the machine** (rsync, rclone, object storage); a backup on the same disk does not survive disk loss.
-A backup is only trusted after a restore drill: restore into a spare folder (`DATABASE_PATH`/`REPORTS_DIR` pointing there) and run `npm run db:verify`.
-Recovery after a server failure is in `DEPLOYMENT.md`. Back up `.env.local` separately (it holds `APP_SECRET`; losing it disables saved two-factor setups).
 
-`data/` is git-ignored and excluded from the release ZIP. On a host, put `DATABASE_PATH` and `REPORTS_DIR` on a persistent disk.
+Open it:
 
-### Going to production (what you must set)
+```powershell
+code .env.local
+```
 
-1. `NODE_ENV=production` (cookies become `Secure`; serve over HTTPS).
-2. `APP_URL=https://your-domain`.
-3. `TRUST_PROXY=1` if behind a proxy/load balancer.
-4. `SMTP_*` so password-reset emails are really sent. Without it the reset link only appears in the server log.
-5. A persistent `DATABASE_PATH` and `REPORTS_DIR` (backed up).
-6. `GEMINI_API_KEY` if you want Gemini features (everything else works without it).
-7. Optional `CORS_ORIGINS` only if a different origin must call the API.
+The application can run without Gemini API credentials, using its available fallback functionality.
 
-### Security design
+### Step 5: Configure the Database
 
-- Passwords: Argon2id (`@node-rs/argon2`, 19 MiB / 2 iterations), unique salt per hash; plain passwords are never stored or logged.
-  Rules: 10 to 128 characters, at least one letter and one number, not equal to the email.
-- Sessions: random 256-bit token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production). Only its SHA-256 is stored.
-  Sliding 14-day expiry; logout deletes the server-side session; password reset / change ends other sessions.
-- CSRF: every state-changing request must carry `X-Requested-With: BatteryLens` and, if an `Origin` is sent, it must match the host.
-- Per-user isolation: every query is scoped by `user_id`; other users' ids return 404.
-- Rate limits (in memory, per process): sign-in per IP and per email, sign-up, password reset requests.
-- Password reset: single-use token, 30-minute expiry, stored hashed; the request endpoint answers identically whether or not the email exists.
-- Input validation on every field; SQL uses bound parameters only; PDFs must start with `%PDF-` and be at most 3 MB.
-- No keys or database credentials exist in frontend code.
-- Helmet security headers on every response; in production also a strict CSP (`script-src 'self'`, `frame-ancestors 'none'`, `connect-src 'self'`) and HSTS.
-- CORS: same-origin only by default; cross-origin writes and preflights get 403 unless the origin is in `CORS_ORIGINS` (no credentials are ever allowed cross-origin).
-- Gemini routes (public for guests) are rate limited per IP and return generic errors; upstream details are logged server-side only.
-- Writes that touch several rows (sign-up, password reset, quotas, report save, chat save) run in `BEGIN IMMEDIATE` transactions.
-- Report files: random names, contained root, mode 0600, SHA-256 recorded; a failed insert removes the file.
+```powershell
+npm run db:migrate
+```
 
-## AI Assistant (BATTERYLENS AI)
+The SQLite database is also initialized automatically when the server starts.
 
-A floating green button (bottom-right, dashboard and account pages; not on the opening sequence or Welcome page) opens
-a chat panel. It is optional and independent: close it and nothing else changes.
+### Step 6: Run Type Checking & Tests
 
-- **Server-side Gemini.** `POST /api/assistant` (`server/assistant.ts`) reuses the same `getGeminiClient()`, `GEMINI_API_KEY`
-  and `GEMINI_SERVER_MODEL` as the other Gemini routes. The key never reaches the browser. No new environment variables.
-- **Grounded.** The system prompt (`server/assistantKnowledge.ts`) is built from the project's own sources: the five model
-  inputs, the range formula from the Formula page, the three presets, and the validation numbers read from
-  `src/data/modelBundle.json` at start-up. It is told to answer BatteryLens-specific questions only from that knowledge,
-  to separate general explanations from BatteryLens results, to never invent or calculate predictions, and never to call an
-  estimate a certified inspection.
-- **Context-aware.** The page (estimator / validation / methodology / account) selects the page guide and the suggested
-  questions. On the estimator the page also sends the figures currently on screen (selected preset, inputs, SoH and range
-  with their bands, which inputs are marked known, top SHAP drivers). Only whitelisted, numeric, bounded fields are accepted;
-  the assistant may quote prediction numbers only from that block.
-- **Privacy.** Guests: nothing is stored or logged. Signed-in users: each successful question and answer is saved to their account
-  (`chat_sessions` / `chat_messages`, owner-scoped, at most 100 chats and 200 messages per chat). The panel shows "This chat is saved to your
-  account", and **My Profile -> Delete my saved assistant chats** deletes them. Deleting the account deletes them too. This replaces the earlier
-  "not stored" behaviour of v11. A failed AI call stores nothing.
-- **Failure behaviour.** Missing key (503), upstream error (502), rate limit (429, 40 messages / 10 min / IP) and an unreachable
-  server each show a specific message in the chat. A small block of fixed, clearly labelled "Built-in help (not AI)" notes is
-  shown alongside; it is never presented as an AI answer.
-- Not a guarantee: language models can be wrong. The panel says so, and there is no automatic fact-checking of the reply text.
+```powershell
+npm run typecheck
+```
 
-## Gemini setup check
+```powershell
+npm test
+```
 
-`npm run check:gemini` calls the real Gemini API with **your** key and model id, using the same SDK calls as the server (`models.get`, then `interactions.create`).
-It prints success or the exact error, and on failure lists the models your key can see so you can set `GEMINI_SERVER_MODEL`. It never prints the key.
-The default model id `gemini-4-hydrogen` could not be verified when this release was built (no key, no outbound access), so run this once before relying on Gemini.
-Steps: create a key at https://aistudio.google.com/apikey, put `GEMINI_API_KEY=...` in `.env.local`, run the command, then check `GET /api/health` shows `gemini.configured: true`.
-A key still set to the example placeholder counts as not configured.
+### Step 7: Build the Frontend
 
-## Account security (v13)
+```powershell
+npm run build
+```
 
-- **Email verification:** after sign-up the user gets a single-use link (24 h). Login is refused until it is used. Enforced automatically when SMTP is configured and `APP_URL` is https
-  (force with `REQUIRE_EMAIL_VERIFICATION=true/false`). If email cannot be delivered, verification is not enforced, so nobody is locked out. Accounts created before this version count as verified.
-- **Two-factor authentication (optional, TOTP):** My Profile -> Two-factor authentication. Needs `APP_SECRET` (32+ random characters). Works with any authenticator app; 10 one-time recovery codes are shown once.
-- **Devices:** My Profile lists signed-in devices; sign out one or all others. Changing the email needs the current password.
-- Routes: `#/verify/<token>` shows the confirmation page. No existing page was redesigned; the new pieces reuse the same components.
-- API: `POST /api/auth/verify`, `/auth/resend-verification`, `/auth/mfa`; `GET /api/account/security`; `POST /api/account/mfa/setup|enable|disable`; `DELETE /api/account/sessions/:ref`; `POST /api/account/sessions/revoke-others`.
-  `POST /api/auth/login` may answer `{mfaRequired, mfaToken}` and `POST /api/auth/register` may answer `{verificationRequired}` instead of a user; clients that ignore these still work because both are only returned when the features are active.
-- See `SECURITY.md` for the full list and the limits.
+### Step 8: Start the Application
 
-## Password-reset email (SMTP)
+```powershell
+npm start
+```
 
-Flow: `#/forgot` -> email with a single-use link valid 30 minutes -> `#/reset/<token>` -> new password; all other sessions end.
-In **development** without `SMTP_HOST` the link is printed to the console. In **production** without SMTP (or without an https `APP_URL`) the request is refused with a generic 503 and no token is created or logged.
-To send real email set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` and `APP_URL`:
+Open the application:
 
-| Provider type | `SMTP_PORT` | `SMTP_SECURE` |
-|---|---|---|
-| STARTTLS (most providers, e.g. 587) | 587 | `false` |
-| Implicit TLS | 465 | `true` |
+```text
+http://localhost:3000
+```
 
-Use your provider's SMTP credentials (for Gmail an app password, for services like SES/SendGrid/Mailgun their SMTP user and key), and a `SMTP_FROM` address your provider allows.
-Verify with `npm run check:smtp` (login only) or `npm run check:smtp -- you@example.com` (sends one real test email). The mail code path is tested against a local SMTP sink only; delivery through a real provider has **not** been tested.
+### Development Mode
 
-## Rate limiting
+For day-to-day development with hot reload:
 
-Counters are stored in the SQLite database (`rate_limits` table), so **they survive restarts** and are shared by every process that opens the same database file. No Redis is needed for a single server.
-Keys are client IPs (IPv4-mapped IPv6 collapses to IPv4; other IPv6 addresses are reduced to their /64, so rotating inside one subscriber's range does not reset a limit) and, for sign-in, reset, verification and MFA, also the email or user.
-The address comes from Express's `req.ip`; `X-Forwarded-For` is honoured **only** when `TRUST_PROXY` is set, and then only the hop(s) your proxy appended.
+```powershell
+npm run dev
+```
 
-| Endpoint group | Limit |
+---
+
+## 🔑 Environment Variables
+
+BatteryLens uses environment variables to configure optional AI functionality, server settings, database storage, and account services.
+
+| Variable | Purpose |
 |---|---|
-| Sign-in | 30 / 15 min per IP, 10 / 15 min per email |
-| Second step (MFA) | 30 / 15 min per IP, 10 / 15 min per user, 5 tries per challenge |
-| Sign-up | 10 / hour per IP |
-| Password reset request | 10 / hour per IP, 3 / hour per email; submit 20 / hour per IP |
-| Verification resend | 10 / hour per IP, 3 / hour per email |
-| Assistant | 40 / 10 min per IP |
-| Listing extraction / buyer report (Gemini) | 20 / 30 per 10 min per IP |
+| `GEMINI_API_KEY` | Optional Google Gemini API key. |
+| `GEMINI_SERVER_MODEL` | Gemini model used by the Node server. |
+| `GEMINI_MODEL` | Gemini model used by the Python layer. |
+| `PORT` | Server port. Default: 3000. |
+| `DATABASE_PATH` | SQLite database location. |
+| `REPORTS_DIR` | Saved PDF report directory. |
+| `APP_URL` | Public application URL for account-related links. |
+| `APP_SECRET` | Secret used for application security features. |
+| `SMTP_HOST` | SMTP server hostname. |
+| `SMTP_PORT` | SMTP server port. |
+| `SMTP_USER` | SMTP authentication username. |
+| `SMTP_PASS` | SMTP authentication password. |
+| `SMTP_FROM` | Sender email address. |
+| `TRUST_PROXY` | Proxy configuration for client IP handling. |
+| `CORS_ORIGINS` | Optional allowed cross-origin configuration. |
 
-Limits that remain: one server only (SQLite), weak against attackers with many addresses (use your proxy/WAF), and a wrong `TRUST_PROXY` breaks per-user accuracy (too low: everyone shares the proxy's address; too high: clients can spoof). If the database is unavailable the limiter falls back to memory and logs a line, so limiting never silently turns off.
+**Security Reminder:** Never commit `.env.local`, API keys, passwords, or other secrets to GitHub.
 
-## Architecture
+---
 
-```
-Browser (React)  --  TypeScript evaluator over src/data/modelBundle.json  -> SoH, bands, range, SHAP (guests and users)
-      |  fetch /api/*  (same origin, HttpOnly session cookie, X-Requested-With header)
-Express (server.ts) -- helmet / CORS / body limits / rate limits / health
-   |- server/accountApi.ts  auth, profile, garage, analyses, reports, listings, chats   -> SQLite + report files
-   |- server/assistant.ts   grounded assistant -> Gemini (server-side key); saves chats for signed-in users
-   |- /api/extract-listing, /api/buyer-report -> Gemini (public, rate limited, numeric guard, fallbacks)
-   `- server/db.ts, storage.ts   migrations, transactions, file storage driver (swap point for S3-style storage)
-Python pipeline (offline)  --  trains XGBoost + conformal bands -> exports modelBundle.json
-```
+## 🧪 Testing & Verification
 
-## API reference
+BatteryLens includes automated tests covering the prediction engine, backend, account functionality, AI safeguards, and application behavior.
 
-All state-changing requests need `X-Requested-With: BatteryLens` and a same-origin `Origin`. "Auth" means a valid session cookie; ids that belong to someone else answer 404.
-
-| Method and path | Auth | Purpose |
-|---|---|---|
-| `GET /api/health` | no | `{status, version, uptimeSeconds, database, fileStorage, gemini.configured}`; 503 if degraded; no secrets |
-| `POST /api/auth/register` `login` `logout` | no / no / yes | Create account + session, sign in, sign out (server session destroyed) |
-| `GET /api/auth/me` | no | Current user or `{user:null}` |
-| `POST /api/auth/forgot`, `POST /api/auth/reset` | no | Request a single-use reset link (same answer whether or not the email exists); set a new password |
-| `PATCH /api/account/profile`, `POST /api/account/password`, `DELETE /api/account` | yes | Profile, change password (ends other sessions), delete account and all its data and files |
-| `GET POST /api/garage`, `PUT DELETE /api/garage/:id` | yes | Vehicles |
-| `GET POST /api/analyses`, `GET DELETE /api/analyses/:id` | yes | Saved predictions: inputs, known mask, conditions, SoH + bands, range + bands, optional `shap {base, contributions[<=8]}`, `narrativeSource` (`gemini`/`template`); the server stamps `modelMeta` |
-| `GET POST /api/reports`, `GET /api/reports/:id/download`, `DELETE /api/reports/:id` | yes | PDF reports (base64 `%PDF-`, <= 3 MB) stored as files; download streams the file (410 if the file is missing) |
-| `GET POST /api/listings`, `PUT DELETE /api/listings/:id` | yes | Saved EV listings |
-| `GET /api/chats`, `GET DELETE /api/chats/:id`, `DELETE /api/chats` | yes | Saved assistant conversations |
-| `POST /api/assistant` | optional | Ask the assistant (`messages`, `context`, optional `chatId`); saved only when signed in; 503 no key, 502 upstream error, 429 limit |
-| `POST /api/extract-listing`, `POST /api/buyer-report` | no | Gemini helpers for guests and users; rate limited; deterministic fallbacks in the client |
-
-Errors are `{ "error": "..." }` with a suitable status; stack traces and upstream messages are never returned.
-
-## Windows (PowerShell) and Node version
-
-Requires **Node.js 22.13 or newer** (`engines` in `package.json`). `npm start`, `npm run check:config` use `cross-env`, so `NODE_ENV` is set correctly in PowerShell, cmd and Linux shells.
-Scripts: `dev`, `build`, `start`, `typecheck`, `test`, `test:py`, `db:migrate`, `db:backup`, `db:verify`, `db:restore`, `check:gemini`, `check:smtp`, `check:config`.
-Windows notes: use `npm install`; set variables in `.env.local` rather than in the shell; `npm run test:py` needs `python` on PATH (install requirements first).
-**These scripts were run on Linux only; they were not run on Windows** (see the test report).
-
-## Tests
+### Test Commands
 
 ```bash
-npm test             # 76 tests (incl. v13 security, rate-limit, production-policy and ops tests): engine, accounts/auth, assistant, backend (DB, migrations, storage, reports, analyses, chats), live-server smoke, SMTP + backup/restore
-npm run typecheck    # tsc --noEmit
-npm run build        # production build
-npm run test:py      # 19 Python tests (pipeline on a SYNTHETIC fixture + GenAI numeric guard)
+npm test
 ```
 
-Results of the run that produced this release (Node 22, Python 3.12, no Gemini key, no SMTP):
+```bash
+npm run typecheck
+```
 
-| Check | Result |
+```bash
+npm run build
+```
+
+```bash
+npm run test:py
+```
+
+### Reported Test Results
+
+According to the repository's current test report:
+
+| Test Category | Reported Result |
+|---|---:|
+| Node.js Test Suite | 76 / 76 passed |
+| Python Test Suite | 19 / 19 passed |
+| TypeScript Type Check | Passed |
+| Vite Production Build | Passed |
+| Browser Account & Guest Checks | 55 / 55 passed |
+| Assistant Browser Checks | 8 / 8 passed |
+| Production Browser Checks | Passed |
+
+The tests also cover database migrations, authentication, user isolation, report storage, security headers, rate limiting, and backup/restore behavior.
+
+### Testing Scope
+
+The automated tests demonstrate software behavior and integration under the reported test environment.
+
+They do not establish real-world EV battery prediction accuracy. Real Gemini calls, real SMTP delivery, and the full Python pipeline on the actual NASA dataset were not verified in the reported build environment.
+
+See `TEST_REPORT.md` for additional details.
+
+---
+
+## 🌍 Live Deployment
+
+<p align="center">
+  <a href="https://batterylens-r08b.onrender.com/">
+    <img src="https://img.shields.io/badge/🚀_LAUNCH_BATTERYLENS-LIVE_ON_RENDER-00D68F?style=for-the-badge&logo=render&logoColor=black" />
+  </a>
+</p>
+
+**Live Application:**  
+https://batterylens-r08b.onrender.com/
+
+**GitHub Repository:**  
+https://github.com/Sanhita2006/BatteryLens
+
+### Deployment Architecture
+
+```mermaid
+flowchart TD
+    U(["👤 User"])
+    U --> B["🌐 Web Browser"]
+    B --> R["☁️ Render Deployment"]
+
+    R --> F["React Frontend"]
+    F --> A["Express API"]
+
+    A --> D[("SQLite Database")]
+    A --> G["Gemini Services"]
+    A --> P["PDF Report Storage"]
+
+    F --> M["Browser-Based ML Engine"]
+    M --> MB["Exported Model Bundle"]
+
+    classDef user fill:#164E63,stroke:#22D3EE,color:#FFFFFF
+    classDef cloud fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF,stroke-width:2px
+    classDef frontend fill:#312E81,stroke:#A78BFA,color:#FFFFFF
+    classDef backend fill:#713F12,stroke:#FACC15,color:#FFFFFF
+    classDef storage fill:#0F766E,stroke:#2DD4BF,color:#FFFFFF
+    classDef ai fill:#581C87,stroke:#C084FC,color:#FFFFFF
+
+    class U user
+    class B,R cloud
+    class F,M,MB frontend
+    class A backend
+    class D,P storage
+    class G ai
+```
+
+The application is deployed on Render. Backend-dependent functionality such as accounts, saved reports, and Gemini services requires the corresponding production environment configuration and persistent storage.
+
+---
+
+## ⚠️ Scientific Limitations & Responsible Use
+
+BatteryLens is an experimental battery intelligence and decision-support platform.
+
+Its machine learning models are trained using public laboratory battery-aging data from **NASA PCoE 18650 cells**, mapped to buyer-visible EV-related input proxies.
+
+### Important Limitations
+
+- The model has not been validated on real electric vehicles.
+- Laboratory cell aging behavior does not fully represent complete EV battery packs.
+- Vehicle-level battery conditions can vary due to chemistry, temperature, usage, battery management systems, and other factors.
+- Estimated driving range depends on the project's assumptions and input values.
+- Conformal intervals depend on the calibration data and assumptions.
+- AI-generated summaries may contain errors.
+
+**BatteryLens should not replace a professional battery diagnostic test, certified inspection, or manufacturer-provided battery report.**
+
+Use its outputs as experimental estimates and decision-support information rather than definitive proof of battery condition.
+
+---
+
+## 🔮 Future Improvements
+
+Potential enhancements for future development include:
+
+| Enhancement | Description |
 |---|---|
-| `npm test` | 76 / 76 pass |
-| `tsc --noEmit` | clean |
-| `vite build` | succeeds |
-| `npm run test:py` (GenAI guard, pipeline on synthetic fixture, bundle TS-vs-Python consistency) | 19 / 19 pass |
-| Browser, real server + real SQLite (Playwright): guest path, sign-up, login, wrong password, logout, reset, garage, history, reports, listings, user isolation, cookies | 55 / 55 pass |
-| Browser, signed-in assistant chat saved, follow-ups share one chat, delete from Profile, guest not saved | 8 / 8 pass (fake Gemini client) |
-| Production mode in Chromium: CSP header present, no CSP violations, PDF export works, `/api/health` works | pass |
+| 🔌 Live Battery Telemetry | Explore integration with real battery monitoring systems. |
+| 📈 Historical Health Trends | Visualize battery degradation over time. |
+| 🚗 More EV Models | Expand vehicle-specific feature mapping. |
+| 🧪 Real-World Validation | Evaluate models against real EV battery datasets. |
+| 🌡️ Temperature-Aware Analysis | Improve battery condition analysis across climate conditions. |
+| 🤖 Advanced AI Guidance | Improve buyer assistance and contextual explanations. |
+| 📊 Comparative EV Analysis | Compare multiple used-EV battery scenarios. |
+| ☁️ Scalable Storage | Explore external persistent file storage and multi-instance deployment. |
 
-What each backend test covers: fresh migrations and idempotence; CHECK/UNIQUE/FK enforcement; legacy BLOB-to-file migration with matching SHA-256;
-rollback; path-traversal-proof storage; PDFs not in DB rows, download, 410 on missing file, delete, account deletion removing files, no orphan on failure;
-analyses with SHAP/model metadata and invalid-input 400s; chat persistence, guest exclusion, cross-user isolation, caps; the real server booting with
-`.env.local`, `/api/health`, Helmet/CSP/HSTS, CORS refusal, 401 on every protected route, CSRF 403, safe Gemini errors, rate limits (429).
+---
 
-Also verified in the final pass: data, session and PDF all survive a real server restart; reset email delivered to a local SMTP sink; backup then restore reproduces the database and report files (SHA-256 match); malformed JSON returns a JSON error.
+## 🎓 What This Project Demonstrates
 
-**Not tested:** a real Gemini call (answers, default model id `gemini-4-hydrogen`), real SMTP delivery, audible sound, multi-instance deployments,
-and the Python pipeline on the real NASA data (the dataset was unreachable; the Python tests use a labelled synthetic fixture and prove code paths, not accuracy).
+BatteryLens combines several areas of software engineering and applied machine learning.
 
-## Python ML pipeline
+Through this project, the following concepts are demonstrated:
 
-Order: `data_download` -> `data_loader` -> `features` -> `baseline_model` -> `train_soh_model` -> `uncertainty` -> `range_model` -> `explain` -> `web_bundle`
-(`python run_pipeline.py`, or one stage at a time with `python -m src.<stage>`).
+- React and TypeScript application development.
+- Full-stack application architecture.
+- REST API development using Express.
+- Machine learning model integration.
+- XGBoost-based prediction.
+- Conformal prediction and uncertainty estimation.
+- Explainable AI using SHAP.
+- Gemini API integration.
+- AI output validation and fallback handling.
+- SQLite database design and migrations.
+- Authentication and session security.
+- PDF report generation.
+- Python-based model training pipelines.
+- Automated testing and deployment.
 
-**Training on the real NASA data (you must do this; it was not possible in the build environment):**
-1. Download the NASA PCoE *Li-ion Battery Aging Datasets* (https://data.nasa.gov/dataset/li-ion-battery-aging-datasets) and place the 29 files `B0005.mat ... B0056.mat` (names in `src/config.py`) in `data/raw/nasa_pcoe/`.
-   (`python -m src.data_download` tries the mirror configured in `src/config.py`; it stops with instructions if it cannot reach it and never fabricates data.)
-2. `pip install -r requirements.txt`
-3. `python scripts/check_dataset.py` - confirms every file has the structure the loader expects and shows each cell's capacity fade.
-4. `python run_pipeline.py --skip-download` - runs all stages and prints metrics from the saved JSON files.
-5. Compare the new `models/*.json` metrics with the Model Validation page **before** exporting. `python -m src.web_bundle` (part of the run) **overwrites `src/data/modelBundle.json`**; keep a copy of the shipped file first (`copy src\data\modelBundle.json modelBundle.shipped.json`).
+---
 
-What is established: the loader's field names match NASA's published description (`cycle[].type / ambient_temperature / time / data`, discharge `Capacity` in Ah, 2 Ah nominal capacity, MATLAB date-vector times); the shipped browser bundle evaluates identically in Python and TypeScript (`tests/test_bundle_consistency.py`).
-What is **not** established: that the reconstructed `features.py` reproduces the original features (one constant is assumed, see `AUDIT.md` section 7a), and any accuracy number from a retrained model. The Python tests use clearly labelled synthetic files and prove code paths only.
+## 👩‍💻 Author
 
-- Seven modules were missing from the original upload and were reconstructed (`__init__`, `data_download`, `data_loader`, `features`, `range_model`, `explain`, `predictor`).
-- `src.web_bundle` dataset statistics now come from counts the loader measures (`data/processed/nasa_load_stats.json`), not from an assumed constant.
-- `BATTERYLENS_ROOT=/some/dir` runs everything in another directory (this is how the tests avoid touching real files).
-- The website never calls Python: inference runs in the browser from the exported bundle.
+**Sanhita Bhattacharjee**
 
-## Project structure
+<p align="center">
+  <a href="https://github.com/Sanhita2006">
+    <img src="https://img.shields.io/badge/GitHub-Sanhita2006-181717?style=for-the-badge&logo=github" />
+  </a>
+</p>
 
-```
-index.html            Vite entry
-server.ts             Express API (/api/extract-listing, /api/buyer-report) + static/Vite serving
-src/main.tsx, App.tsx App shell, hash routing, nav
-src/index.css         Design system tokens + component classes
-src/components/       ui.tsx (primitives, PageHero), BatteryViz.tsx (ring + cell gauge, range bars), Shell.tsx (pill nav, footer), fx.tsx (motion components)
-src/pages/            EstimatorPage, ValidationPage, MethodologyPage
-src/hooks/            useEstimator.ts (state + Gemini/fallback logic)
-src/lib/              batteryEngine.ts, genaiGuard.ts, pdfExport.ts, presets.ts, syntheticSample.ts, fx.ts
-src/data/             modelBundle.json (exported XGBoost + conformal model)
-src/*.py, run_pipeline.py, check_outputs.py, scripts/   Python ML pipeline
-tests/                genaiGuard.test.ts, test_genai_guard.py
-```
+**Project:** BatteryLens  
+**Repository:** https://github.com/Sanhita2006/BatteryLens  
+**Live Demo:** https://batterylens-r08b.onrender.com/
 
-## Interaction design (v2–v3)
+---
 
-Cursor and motion effects are implemented with CSS transitions and transforms plus one passive,
-rAF-throttled `pointermove` listener (`src/lib/fx.ts`). No animation loops run while idle.
+## ⭐ Support
 
-- **Cursor spotlight + lit grid** - a soft green light and a brighter grid follow the pointer.
-- **Interactive cards** - panels lift, their border turns neon where the cursor is, and an inner light tracks it;
-  preset cards also tilt slightly and reveal their input snapshot on hover.
-- **Pill navigation** - a sliding hover indicator and an active indicator, plus cursor light inside the bar.
-- **Animated typography** - word-by-word headline entrance; footer wordmark that lights up under the cursor.
-- **Scroll reveal** - sections fade, rise and un-blur into place; charts grow in when scrolled into view.
-- **Animated battery** - 270-degree ring gauge, staggered cell charging, light sweep, per-cell hover readout, count-up numbers.
-- **Chart hover** - hovering a Shapley / uncertainty / validation row dims the others and reveals a detail line.
-- **Micro-interactions** - button light sweep, magnetic CTAs, animated input focus line, springy switches, expandable import panel,
-  PDF button busy/done state, shimmer while the AI summary is refining.
-- **Safety** - cursor effects are disabled on touch / coarse pointers; `prefers-reduced-motion` shows everything static;
-  effect layers never intercept clicks.
+If you find BatteryLens interesting or useful, consider giving the repository a ⭐ on GitHub.
 
-Extra files: `src/lib/fx.ts` (cursor engine), `src/components/fx.tsx` (Reveal, CountUp, SplitHeading, Marquee, FxLayers).
+<p align="center">
+  <b>🔋 BATTERYLENS</b>
+</p>
 
-## Design system
+<p align="center">
+  <b>Know Your Battery. Understand Its Health. Make Smarter EV Decisions.</b>
+</p>
 
-"Wasteland EV": near-black green surfaces (`#050806`, `#0A100D`, `#101813`, `#151F19`), neon green
-`#39FF88` / `#00D68F`, text `#E8F5EC` / `#8FA397`. Barlow Condensed (display), IBM Plex Sans / Mono (loaded
-from Google Fonts), technical grid backdrop, corner-tick panels, restrained glow. Tokens live in
-`src/index.css`.
-
-### v3 interaction polish
-- Floating chart tooltips (`data-tip`) on SHAP bars, battery cells, range bars, shrinking-uncertainty rows, MAE bars and calibration bars; hovered rows get a green edge marker and glow, siblings dim.
-- Card contents drift against the card tilt (parallax); tilt also applies to the KPI tiles.
-- Staggered reveals for preset cards and KPI tiles.
-- Hero: slow grid drift, breathing green glow, drifting diagonal beams, pulsing orbit battery.
-- Footer: autonomous light sweep across the BATTERYLENS wordmark; links animate an arrow on hover.
-- Animated arrow icons on buttons, press feedback, stronger slider focus states.
-- Touch devices get tap feedback only; cursor, tilt and tooltips are desktop-only and all motion respects `prefers-reduced-motion`.
-
-### v4 fix
-- Hero orbit battery no longer drifts downward: the cursor-parallax `translate` was overriding the Tailwind `-translate-y-1/2` centring on the same element. It is now anchored with `top` and has no parallax.
-
-### v5: cursor plasma trail
-- `src/lib/plasma.ts`: a canvas-based green/emerald/cyan energy smoke that follows the pointer. Half-resolution canvas, pre-rendered sprites, additive blending; the loop runs only while particles exist and stops itself when the trail has faded.
-- Desktop (fine pointer) only; no canvas on touch devices or with `prefers-reduced-motion`. The normal cursor is untouched and the canvas ignores pointer events.
-
-### v6: Welcome page
-- The bare URL (no hash) now opens `src/pages/WelcomePage.tsx`; "Launch BatteryLens" opens `#/estimator` with a green light transition (skipped with reduced motion).
-- Dashboard routes (`#/estimator`, `#/validation`, `#/methodology`) are unchanged, deep links and refresh stay on the dashboard, browser Back returns to the welcome page. Unknown hashes show the welcome page.
-
-### v8: scroll-driven opening
-- `src/components/Opening.tsx`: a pinned, giant BATTERYLENS title. Scroll progress (not a timer) zooms the camera into the stem of a letter (off-white to neon to dark), then reveals the Welcome page; scrolling up reverses it. Native scrolling only, nothing is locked; keyboard, wheel, touch and the on-screen "Scroll" button all work.
-- With `prefers-reduced-motion` the title is a normal static section above the Welcome page (no pinning or zoom).
-- The Welcome page is unchanged apart from two optional props (`live`, `autoFocus`) that start its typing and entrance animations when the camera arrives.
-
-### v9: Doomsday intro (updated)
-- `src/components/DoomsdayIntro.tsx`: a separate ~13 s cinematic intro (fog canvas, static, glitch, flicker, invented warning seals, countdown) that plays before the opening sequence: WARNING: SYSTEM COLLAPSE DETECTED, ENERGY RESERVES CRITICAL, DOOMSDAY IS COMING... (countdown), THE FUTURE NEEDS POWER., then the giant BATTERYLENS screen.
-- Plays once per page load and only when the page opens on the welcome route (refresh replays it; Back from the dashboard and deep links do not). `SKIP INTRO` button or Esc skips it. Page scroll is locked only while it plays.
-- Optional synthesized sound, off by default (`SOUND: OFF/ON` button; browsers require a click to allow audio).
-- With reduced motion: no glitch, flicker, flood or animated fog; a calm text sequence only.
-- Update: the countdown caption now reads `BATTERYLENS SYSTEM INITIALIZING...`. Intro sound attempts to start the moment the page opens (slow fade-in, low volume); if the browser blocks audible autoplay the toggle shows `SOUND: OFF` with a soft pulse and the first click, key press or touch starts it. Turning sound OFF is remembered for the browser session (`sessionStorage`) and is never overridden. No audio files are used, so there is nothing to fail to load; if audio is unsupported the intro simply runs silently.
-- Sound autoplay fix: the preference defaults to ON on every page load and audio is attempted immediately. If the browser blocks it, the toggle reads `SOUND: CLICK ANYWHERE` (or `TAP ANYWHERE` on touch) and the first click, tap or key press anywhere starts it; the label only says `SOUND: ON` while the audio context is really running. An explicit OFF is kept for the rest of that page load and is never overridden; a fresh load starts at ON again. Audio fades out when the intro ends or is skipped.
-
-### v10: Personalized accounts (what was actually tested)
-
-Run against the real server with a real SQLite file, driven by a real Chromium browser (Playwright), plus 16 API tests (`npm test`):
-
-- Registration, valid login, wrong-password login, logout (server session destroyed, old cookie rejected), session survives reload.
-- Password validation (too short, no number, no letter, too long, mismatch, equals email); Argon2id hash in DB, only the session-token hash stored.
-- Save vehicles (several), edit/delete, prefill the estimator from the garage.
-- Save a prediction, list it, reopen it into the estimator; save a PDF report and download it (valid `%PDF-` file).
-- Saved data still present after logout and a fresh login.
-- Two-user isolation (user B gets 404 on user A's ids; lists empty) and 401 for every data route without a session.
-- Password reset end to end (single use, expiry, old sessions ended, no account enumeration) using the dev reset link.
-- CSRF header/origin guard, rate limiting for sign-in and sign-up, SQL-injection-looking input stored as data.
-- Guest path: doomsday intro appears first with its sound label and Skip, no login wall, scroll opening, Welcome page, LAUNCH, all three dashboard pages, presets, guest PDF download.
-- Production mode: cookie carries `Secure`, reset link is not returned in the API response.
-- Mobile (390 px) and tablet (768 px): no horizontal overflow.
-
-**Not tested:** real SMTP delivery of reset emails (nodemailer code path is untested; without SMTP the link goes to the console),
-audible sound playback and the look of the cursor effect (a headless browser cannot judge those; code is unchanged from v9),
-multi-process deployments (rate limits are in-memory per process), and Postgres (not implemented).
-The hosted preview artifact has no backend, so account pages there show an "unavailable" message instead of working.
-
-
-### v11: AI Assistant (what was actually tested)
-
-- 9 server tests (`tests/assistant.test.ts`): grounding (real bundle numbers appear in the prompt), context whitelisting and bounds,
-  header requirement, input validation, history/length caps, `store:false` and system prompt passed to the model client,
-  503 / 502 / empty-answer handling without leaking upstream text or keys, rate limiting, prompt layout. These use a **fake Gemini client**.
-- 41 browser checks (Playwright/Chromium) of the real UI against the real assistant route with a **fake Gemini client**: button position,
-  open / minimize / reopen / Esc / close-clears, exact welcome text, the six estimator suggestions, suggestions and context label
-  changing on Model Validation and Formula & Assumptions, typing indicator, Enter / Shift+Enter, history kept across pages,
-  the on-screen SoH reaching the model prompt, error bubble + recovery, mobile 390 px / tablet 768 px layout, reduced motion, no console errors.
-- Real server with no Gemini key: the 503 path and message in the UI, no key material in responses, chat wiped on sign-in and sign-out.
-- The 55 account/guest/intro/dashboard checks from v10 were re-run and still pass.
-
-**Not tested:** a real Gemini call (no API key or outbound access in the build sandbox), so answer quality and the default model id
-`gemini-4-hydrogen` against your key are unverified. Add your key, then try the six suggested questions yourself.
-
-### v12: Backend and database audit (what changed)
-
-See `AUDIT.md` for the full report. Short version: PDFs moved out of the database into file storage; analyses keep SHAP, narrative source and model metadata;
-signed-in assistant chats are saved and deletable; Helmet, CORS policy, health endpoint, transactions, scoped body limits, rate-limited Gemini routes with safe errors;
-`.env.local` now actually loads; SHAP additivity and XGBoost export defects fixed; seven missing Python modules reconstructed and tested on synthetic data.
-No UI redesign. Intro, audio, theme, login/sign-up design, assistant button and animations are unchanged.
-
-**Remaining external setup:** Gemini API key (and confirm the model id), SMTP for reset emails, HTTPS + `NODE_ENV=production` + `APP_URL` + `TRUST_PROXY`,
-persistent disks for `DATABASE_PATH` and `REPORTS_DIR` with backups, and the NASA `.mat` files if you want to retrain.
+<p align="center">
+  <i>Built with a combination of machine learning, explainable AI, and full-stack engineering.</i>
+</p>
